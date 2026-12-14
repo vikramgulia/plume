@@ -214,6 +214,12 @@ struct SettingsView: View {
                     }
                 }
 
+                group("Troubleshooting") {
+                    row("Diagnostics", copiedDiagnostics ? "Copied. Paste it where you want to share it." : "Copies the recent recording log (device names, sample rates, timings). No audio or transcript text, and nothing is sent anywhere.") {
+                        Button("Copy Diagnostics") { copyDiagnostics() }
+                    }
+                }
+
                 group("About") {
                     HStack {
                         Image(systemName: "info.circle")
@@ -298,6 +304,17 @@ struct SettingsView: View {
             prefs.saveFolder = url
             app.library.startWatching()
         }
+    }
+
+    @State private var copiedDiagnostics = false
+
+    private func copyDiagnostics() {
+        let text = (try? String(contentsOf: Diag.url, encoding: .utf8)) ?? ""
+        let lines = text.split(separator: "\n", omittingEmptySubsequences: true).suffix(1500)
+        let out = lines.isEmpty ? "No diagnostics recorded yet." : lines.joined(separator: "\n")
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(out, forType: .string)
+        copiedDiagnostics = true
     }
 
     @ViewBuilder
