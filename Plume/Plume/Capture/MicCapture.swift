@@ -136,8 +136,16 @@ final class MicCapture: @unchecked Sendable {
         let gaveUp = started && !allowed
         lock.unlock()
         if gaveUp {
-            Diag.log("MIC device keeps changing — not restarting again")
-            onError?(NSError(domain: "Plume", code: 12, userInfo: [NSLocalizedDescriptionKey: "the audio device keeps changing"]))
+            // Giving up here would leave the engine stopped (it halts itself on every change) and the
+            // mic silent for the rest of the recording. Cool down, then try again.
+            Diag.log("MIC device keeps changing — retrying in 3 s")
+            lock.lock()
+            recentRestarts.removeAll()
+            pendingRestart?.cancel()
+            let retry = DispatchWorkItem { [weak self] in self?.restartAfterDeviceChange() }
+            pendingRestart = retry
+            lock.unlock()
+            restartQueue.asyncAfter(deadline: .now() + 3.0, execute: retry)
             return
         }
         guard allowed else { return }
