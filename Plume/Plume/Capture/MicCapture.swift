@@ -39,9 +39,9 @@ final class MicCapture: @unchecked Sendable {
         if let device = AudioDevices.chooseInput(preferredUID: preferredDeviceUID) {
             if device.id != AudioDevices.defaultInputID() {
                 do { try input.auAudioUnit.setDeviceID(device.id) }
-                catch { Diag.log("MIC could not select \(device.name): \(error.localizedDescription)") }
+                catch { Diag.log("MIC could not select the chosen input: \(error.localizedDescription)") }
             }
-            Diag.log("MIC input device: \(device.name) bluetooth=\(device.isBluetooth) builtIn=\(device.isBuiltIn)")
+            Diag.log("MIC input device bluetooth=\(device.isBluetooth) builtIn=\(device.isBuiltIn)")
         }
         let hwFormat = input.inputFormat(forBus: 0)
         guard hwFormat.sampleRate > 0 else {
