@@ -149,14 +149,14 @@ final class SpeakerLibrary: ObservableObject {
     @discardableResult
     func upsert(embedding: [Float]) -> SpeakerProfile {
         if let (match, score) = Self.bestMatch(for: embedding, in: speakers) {
-            Diag.log("SPEAKER matched '\(match.name)' score=\(score)")
+            Diag.log("SPEAKER matched score=\(score)")
             return match
         }
         let n = speakers.count + 1
         let profile = SpeakerProfile(id: UUID(), name: "Speaker \(n)", embedding: embedding)
         speakers.append(profile)
         save()
-        Diag.log("SPEAKER created '\(profile.name)'")
+        Diag.log("SPEAKER created")
         return profile
     }
 

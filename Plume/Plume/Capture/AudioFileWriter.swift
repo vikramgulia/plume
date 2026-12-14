@@ -42,7 +42,7 @@ final class AudioFileWriter: @unchecked Sendable {
         framesWritten = 0
         aligner = StereoAligner()
         startTime = clock()
-        Diag.log("WRITER start format=\(format.rawValue) output=\(output.lastPathComponent)")
+        Diag.log("WRITER start format=\(format.rawValue)")
 
         var asbd = AudioStreamBasicDescription()
         asbd.mSampleRate = Self.sampleRate
