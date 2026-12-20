@@ -15,6 +15,7 @@ struct SettingsView: View {
     @State private var samplePlayer: AVAudioPlayer?
     @State private var playingID: UUID?
     @State private var inputDevices: [AudioInputDevice] = []
+    @State private var showReport = false
 
     var body: some View {
         ScrollView {
@@ -218,6 +219,12 @@ struct SettingsView: View {
                     }
                 }
 
+                group("Troubleshooting") {
+                    row("Report an Issue", "Send a note and a cleaned diagnostic log. You review it first; nothing is sent automatically.") {
+                        Button("Report an Issue…") { showReport = true }
+                    }
+                }
+
                 group("About") {
                     HStack {
                         Image(systemName: "info.circle")
@@ -231,6 +238,7 @@ struct SettingsView: View {
             .padding(.bottom, 16)
             .padding(.top, 8)
         }
+        .sheet(isPresented: $showReport) { ReportIssueView() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Task { await app.permissions.refresh() }
         }
