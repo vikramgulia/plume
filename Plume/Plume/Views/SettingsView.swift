@@ -229,7 +229,7 @@ struct SettingsView: View {
                     HStack {
                         Image(systemName: "info.circle")
                         Text("Plume")
-                        Text("v1.0.0").foregroundStyle(.secondary)
+                        Text("v\(IssueReporter.appVersion)").foregroundStyle(.secondary)
                     }
                     .font(.subheadline)
                 }
