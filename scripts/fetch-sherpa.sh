@@ -6,7 +6,9 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TP="$ROOT/third_party/sherpa-onnx"
 MODELS="$ROOT/extraResources/diarization-models"
 
-LIBS_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.3/sherpa-onnx-v1.13.3-osx-arm64-static-lib.tar.bz2"
+# The "no-tts" build leaves out text-to-speech and with it espeak-ng, which is GPL-licensed.
+# Plume does not use text-to-speech, and must not ship GPL code.
+LIBS_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.13.3/sherpa-onnx-v1.13.3-osx-arm64-static-no-tts-lib.tar.bz2"
 SEG_URL="https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-segmentation-models/sherpa-onnx-pyannote-segmentation-3-0.tar.bz2"
 # The static-lib archive ships no headers; the C API header comes from the same tag.
 HEADER_URL="https://raw.githubusercontent.com/k2-fsa/sherpa-onnx/v1.13.3/sherpa-onnx/c-api/c-api.h"
@@ -31,6 +33,12 @@ fetch() {
   fi
   mv "$dest.part" "$dest"
 }
+
+# Replace libraries fetched before the switch to the no-tts build.
+if [[ -f "$TP/lib/libespeak-ng.a" ]]; then
+  echo "Removing the old text-to-speech static libs"
+  rm -rf "$TP/lib"
+fi
 
 if [[ ! -f "$TP/lib/libsherpa-onnx-c-api.a" ]]; then
   TMP=$(mktemp -d)
