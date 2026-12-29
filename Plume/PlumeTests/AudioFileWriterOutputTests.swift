@@ -20,9 +20,9 @@ final class AudioFileWriterOutputTests: XCTestCase {
         samples.withUnsafeBufferPointer { Data(buffer: $0) }
     }
 
-    /// Interleaved float samples following the 44-byte WAV header.
+    /// Interleaved float samples following the WAV header.
     private func wavSamples(_ file: Data) -> [Float] {
-        file.dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        file.dropFirst(AudioFileWriter.wavHeaderBytes).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
     }
 
     private func littleEndianUInt32(_ file: Data, at offset: Int) -> Int {
@@ -41,9 +41,9 @@ final class AudioFileWriterOutputTests: XCTestCase {
 
         let file = try Data(contentsOf: url)
         let dataBytes = frames * 2 * MemoryLayout<Float>.size
-        XCTAssertEqual(littleEndianUInt32(file, at: 40), dataBytes, "data chunk size")
-        XCTAssertEqual(littleEndianUInt32(file, at: 4), 36 + dataBytes, "RIFF size")
-        XCTAssertEqual(file.count, 44 + dataBytes)
+        XCTAssertEqual(littleEndianUInt32(file, at: 76), dataBytes, "data chunk size")
+        XCTAssertEqual(littleEndianUInt32(file, at: 4), 72 + dataBytes, "RIFF size")
+        XCTAssertEqual(file.count, 80 + dataBytes)
 
         let samples = wavSamples(file)
         XCTAssertEqual(samples.count, frames * 2)
@@ -70,8 +70,8 @@ final class AudioFileWriterOutputTests: XCTestCase {
         try await writer.finish()
 
         let file = try Data(contentsOf: url)
-        XCTAssertEqual(file.count, 44)
-        XCTAssertEqual(littleEndianUInt32(file, at: 40), 0)
+        XCTAssertEqual(file.count, 80)
+        XCTAssertEqual(littleEndianUInt32(file, at: 76), 0)
     }
 
     func testM4AProducesReadableStereoFile() async throws {
@@ -87,6 +87,25 @@ final class AudioFileWriterOutputTests: XCTestCase {
         let audio = try AVAudioFile(forReading: url)
         XCTAssertEqual(audio.processingFormat.channelCount, 2)
         XCTAssertGreaterThan(audio.length, 0)
+    }
+
+    /// A float stereo WAV passes the 32-bit size limit after about 3 hours 6 minutes. The file here
+    /// is sparse (no audio is actually written), so it is quick and takes no real disk space.
+    func testWavOver4GBIsWrittenAsRF64AndReadsBack() throws {
+        let dataBytes = 48000 * 8 * 4 * 3600 // 4 hours: frames/s * bytes/frame * hours * seconds
+        XCTAssertGreaterThan(dataBytes, Int(UInt32.max))
+        let header = AudioFileWriter.wavHeader(dataBytes: dataBytes)
+        XCTAssertEqual(String(decoding: header.prefix(4), as: UTF8.self), "RF64")
+
+        let url = dir.appendingPathComponent("long.wav")
+        try header.write(to: url)
+        let handle = try FileHandle(forWritingTo: url)
+        try handle.truncate(atOffset: UInt64(header.count + dataBytes))
+        try handle.close()
+
+        let audio = try AVAudioFile(forReading: url)
+        XCTAssertEqual(audio.length, AVAudioFramePosition(dataBytes / 8))
+        XCTAssertEqual(audio.processingFormat.channelCount, 2)
     }
 
     func testCancelStopsWritingWithoutCrashing() throws {
