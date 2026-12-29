@@ -68,6 +68,12 @@ xcodebuild \
 APP="$DERIVED/Build/Products/$CONFIG/Plume.app"
 RES="$APP/Contents/Resources"
 
+# espeak-ng is GPL-licensed and must never be linked into Plume (see scripts/fetch-sherpa.sh).
+if find "$APP/Contents/MacOS" -type f -exec nm {} + | grep -E ' _espeak_' >/dev/null; then
+  echo "ERROR: espeak-ng symbols found in Plume.app. Run scripts/fetch-sherpa.sh to refresh the libraries."
+  exit 1
+fi
+
 # Ship the license and third-party notices inside the app (they must travel with copies).
 mkdir -p "$RES/Licenses"
 cp "$ROOT/LICENSE" "$ROOT/NOTICE" "$RES/Licenses/"

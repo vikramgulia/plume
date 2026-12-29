@@ -10,6 +10,7 @@ Third-party components
 
 sherpa-onnx (https://github.com/k2-fsa/sherpa-onnx), Apache License 2.0
   - Static libraries and C API header downloaded by scripts/fetch-sherpa.sh
+  - The build without text-to-speech is used, so espeak-ng (GPL) is not included
   - Plume/Plume/Support/SherpaOnnx.swift is vendored from its Swift API examples
   The static libraries include ONNX Runtime and other components under their own licenses.
 
