@@ -39,7 +39,7 @@ final class PathGuardTests: XCTestCase {
 final class AudioFileWriterTests: XCTestCase {
     func testWavHeaderIs44BytesAndLittleEndian() {
         let header = AudioFileWriter.wavHeader(dataBytes: 1600)
-        XCTAssertEqual(header.count, 44)
+        XCTAssertEqual(header.count, AudioFileWriter.wavHeaderBytes)
         XCTAssertEqual(String(data: header.subdata(in: 0..<4), encoding: .ascii), "RIFF")
         XCTAssertEqual(String(data: header.subdata(in: 8..<12), encoding: .ascii), "WAVE")
         // float32 stereo: format tag 3, channels 2

@@ -307,21 +307,36 @@ final class AudioFileWriter: @unchecked Sendable {
         return true
     }
 
+    /// Size of the header written by `wavHeader`; audio samples start here.
+    static let wavHeaderBytes = 80
+
+    /// A WAV header for 48 kHz stereo float. A plain WAV stores sizes in 32 bits (4 GB, a little over
+    /// 3 hours here), so longer recordings are written as RF64, which stores them in 64 bits. The
+    /// space RF64 needs is reserved in every file as a `JUNK` chunk, so the audio never has to move.
     static func wavHeader(dataBytes: Int) -> Data {
         let sampleRate = 48000
         let channels = 2
         let bitsPerSample = 32
         let blockAlign = channels * bitsPerSample / 8
         let byteRate = sampleRate * blockAlign
+        let riffBytes = UInt64(wavHeaderBytes - 8) + UInt64(dataBytes)
+        let isRF64 = riffBytes > UInt64(UInt32.max)
 
         var d = Data()
+        func le64(_ v: UInt64) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
         func le32(_ v: UInt32) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
         func le16(_ v: UInt16) { withUnsafeBytes(of: v.littleEndian) { d.append(contentsOf: $0) } }
         func ascii(_ s: String) { d.append(contentsOf: s.utf8) }
 
-        ascii("RIFF")
-        le32(UInt32(36 + dataBytes))
+        ascii(isRF64 ? "RF64" : "RIFF")
+        le32(isRF64 ? UInt32.max : UInt32(riffBytes))
         ascii("WAVE")
+        ascii(isRF64 ? "ds64" : "JUNK")
+        le32(28)
+        le64(isRF64 ? riffBytes : 0)
+        le64(isRF64 ? UInt64(dataBytes) : 0)
+        le64(isRF64 ? UInt64(dataBytes / blockAlign) : 0) // frames
+        le32(0) // no extra size table
         ascii("fmt ")
         le32(16)
         le16(3) // IEEE float
@@ -331,7 +346,7 @@ final class AudioFileWriter: @unchecked Sendable {
         le16(UInt16(blockAlign))
         le16(UInt16(bitsPerSample))
         ascii("data")
-        le32(UInt32(dataBytes))
+        le32(isRF64 ? UInt32.max : UInt32(dataBytes))
         return d
     }
 }

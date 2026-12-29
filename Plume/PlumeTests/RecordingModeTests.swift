@@ -21,7 +21,7 @@ final class RecordingModeTests: XCTestCase {
         writer.appendMic(mic)
         try await writer.finish()
 
-        let samples = try Data(contentsOf: url).dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        let samples = try Data(contentsOf: url).dropFirst(AudioFileWriter.wavHeaderBytes).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
         XCTAssertEqual(samples.count, 4800 * 2)
         XCTAssertTrue(stride(from: 0, to: samples.count, by: 2).allSatisfy { samples[$0] == 0 }, "left (system) stays silent")
         XCTAssertTrue(stride(from: 1, to: samples.count, by: 2).allSatisfy { samples[$0] == 0.4 }, "right carries the mic")

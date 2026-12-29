@@ -124,7 +124,7 @@ final class AudioFileWriterAlignmentTests: XCTestCase {
         }
         try await writer.finish()
 
-        let samples = try Data(contentsOf: url).dropFirst(44).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
+        let samples = try Data(contentsOf: url).dropFirst(AudioFileWriter.wavHeaderBytes).withUnsafeBytes { Array($0.bindMemory(to: Float.self)) }
         XCTAssertEqual(samples.count / 2, 48000)
         let micStart = 24000  // chunk 50 arrives at 0.51 s and covers the 480 frames before it
         XCTAssertEqual(samples[(micStart - 100) * 2 + 1], 0, "mic channel silent before it joined")
